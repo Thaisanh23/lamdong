@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phú Bình IP — Slide Map</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet-rotate@0.2.8/dist/leaflet-rotate.min.js"></script>
+<style>
+  :root{--navy:#16324f; --orange:#e8862e; --red:#c0392b; --muted:#4a6076;}
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body,#map{height:100%; width:100%; font-family:'Segoe UI','Helvetica Neue',Arial,sans-serif; background:#dfe8ee;}
+
+  .place-label{background:rgba(255,255,255,.95); border:1px solid rgba(22,50,79,.2); border-radius:9px;
+    padding:5px 12px; font-size:13.5px; font-weight:800; color:var(--navy); white-space:nowrap;
+    box-shadow:0 2px 10px rgba(22,50,79,.25); line-height:1.3;}
+  .site-label{background:var(--red); color:#fff; border-color:#fff; font-size:15.5px;}
+  .mk{position:relative; border-radius:50%; border:3px solid #fff; background:var(--mc); display:flex;
+    align-items:center; justify-content:center; box-shadow:0 3px 10px rgba(0,0,0,.45);}
+  .mk::after{content:""; position:absolute; bottom:-9px; left:50%; transform:translateX(-50%);
+    border:6px solid transparent; border-top:10px solid var(--mc);}
+  .mk svg{width:62%; height:62%; fill:#fff;}
+  .mk b{color:#fff; font-size:10.5px;}
+  .mk-ic{border-color:#880e4f;}
+  .mk-ic b{color:#880e4f;}
+  .mini-label{background:rgba(255,255,255,.94); border:1px solid rgba(22,50,79,.2); border-radius:7px;
+    padding:2px 8px; font-size:11px; font-weight:800; color:var(--navy); white-space:nowrap;
+    box-shadow:0 1px 6px rgba(22,50,79,.22); line-height:1.3;}
+  .ic-dot{width:22px; height:22px; border-radius:50%; background:#fff; border:3px solid #880e4f;
+    display:flex; align-items:center; justify-content:center; box-shadow:0 2px 7px rgba(0,0,0,.4);}
+  .ic-dot b{color:#880e4f; font-size:9.5px; letter-spacing:.2px;}
+
+  .km-pill{display:inline-block; background:#fff; border:2.5px solid; border-radius:20px; padding:3px 12px;
+    font-size:13px; font-weight:800; white-space:nowrap; color:var(--navy);
+    box-shadow:0 2px 8px rgba(0,0,0,.3); line-height:1.3;}
+  .svg-road-label{font-weight:800; font-size:13px; letter-spacing:1.2px; paint-order:stroke;
+    stroke:#fff; stroke-width:4px; stroke-linejoin:round; pointer-events:none;}
+
+  .slide-title{position:absolute; bottom:22px; left:22px; z-index:1000; background:rgba(255,255,255,.96);
+    border-left:6px solid var(--orange); border-radius:10px; padding:12px 18px;
+    box-shadow:0 4px 16px rgba(22,50,79,.3); max-width:560px;}
+  .slide-title .st-head{display:flex; align-items:center; gap:12px;}
+  .slide-title b{font-size:17px; color:var(--navy); letter-spacing:.5px; flex:1;}
+  .slide-title #stToggle{border:1.5px solid #ccd6e0; background:#f2f6fa; color:var(--navy); font-weight:700;
+    width:24px; height:24px; border-radius:6px; cursor:pointer; line-height:1; flex-shrink:0;}
+  .slide-title #stToggle:hover{background:#e3ecf4;}
+  .slide-title span{display:block; font-size:12.5px; color:var(--muted); margin-top:3px;}
+  .slide-title .st-body{margin-top:4px;}
+  .slide-title.collapsed .st-body{display:none;}
+  .compass{position:absolute; top:22px; right:22px; z-index:1000; width:54px; height:54px; border-radius:50%;
+    background:rgba(255,255,255,.96); box-shadow:0 4px 16px rgba(22,50,79,.3);
+    display:flex; align-items:center; justify-content:center; flex-direction:column;}
+  .compass .arr{font-size:20px; color:var(--red); line-height:1;}
+  .compass small{font-size:10px; font-weight:800; color:var(--navy);}
+  #modeBtn{position:absolute; top:90px; right:22px; z-index:1000; border:none; cursor:pointer;
+    background:var(--navy); color:#fff; font-weight:700; font-size:13px; padding:9px 16px;
+    border-radius:10px; box-shadow:0 4px 16px rgba(22,50,79,.35);}
+  #modeBtn:hover{background:#1f4266;}
+  .rot-ctl a{font-size:15px; line-height:26px; text-align:center; color:var(--navy); text-decoration:none;}
+  .rot-ctl a b{font-size:12px;}
+  .road-legend{position:absolute; bottom:22px; right:22px; z-index:1000; background:rgba(255,255,255,.96);
+    border-radius:10px; padding:10px 14px; box-shadow:0 4px 16px rgba(22,50,79,.3);
+    font-size:11.5px; color:var(--muted); line-height:1.4;}
+  .road-legend .it{display:flex; align-items:center; gap:9px; margin-bottom:5px;}
+  .road-legend .it:last-child{margin-bottom:0;}
+  .road-legend .ln{width:28px; height:0; border-top:4px solid; flex-shrink:0;}
+  .road-legend .icd{width:16px; height:16px; border-radius:50%; background:#fff; border:2.5px solid #880e4f;
+    flex-shrink:0; margin-left:6px;}
+  .leaflet-bottom.leaflet-right .leaflet-control-scale{margin-bottom:210px; margin-right:22px;}
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<div class="slide-title" id="slideTitle">
+  <div class="st-head">
+    <b>PHÚ BÌNH INDUSTRIAL PARK — STRATEGIC CONNECTIVITY</b>
+    <button id="stToggle" title="Collapse / expand">−</button>
+  </div>
+  <div class="st-body">
+    <span>Phú Hội Commune, Đức Trọng, Lâm Đồng Province · ≈246 ha · 11°40'21"N 108°17'17"E</span>
+    <span>Distances are approximate road distances · roads © OSM/OSRM · imagery © Esri · July 2026</span>
+  </div>
+</div>
+
+<div class="compass"><span class="arr">➤</span><small>N</small></div>
+<button id="modeBtn">🛣 View: Straight connectors</button>
+
+<div class="road-legend">
+  <div class="it"><span class="ln" style="border-color:#e8862e"></span>QL 20 — route to HCMC</div>
+  <div class="it"><span class="ln" style="border-color:#4527a0"></span>North–South Expwy (CT.01)</div>
+  <div class="it"><span class="ln" style="border-color:#1a7f6b; border-top-style:dashed"></span>Dầu Giây–Liên Khương Expwy (2027)</div>
+  <div class="it"><span class="ln" style="border-color:#0e6ba8"></span>Airport link</div>
+  <div class="it"><span class="ln" style="border-color:#5d7d2b"></span>Đà Lạt link</div>
+  <div class="it"><span class="ln" style="border-color:#8e44ad; border-top-style:dotted"></span>Sơn Mỹ port (planned)</div>
+  <div class="it"><span class="ln" style="border-color:#5b93b0; border-top-style:dotted"></span>Cái Mép–Thị Vải port</div>
+  <div class="it"><span class="icd"></span>Interchange / access point</div>
+</div>
+
+<script>
+const BEARING = -55; // coastline vertical; HCMC→Đà Lạt corridor runs across the slide
+const ROTATE_OK = !!(L.Map.prototype.setBearing);
+const map = L.map('map', Object.assign(
+  {zoomControl:true, zoomSnap:0.25, attributionControl:false},
+  ROTATE_OK ? {rotate:true, touchRotate:true, shiftKeyRotate:true, rotateControl:false, bearing:BEARING} : {}
+)).setView([11.05,107.55], 9);
+const compassArr = document.querySelector('.compass .arr');
+function syncCompass(){ compassArr.style.transform = `rotate(${ROTATE_OK?map.getBearing():0}deg)`; }
+syncCompass();
+if(ROTATE_OK) map.on('rotate', syncCompass);
+
+/* base layers + picker */
+const satGroup = L.layerGroup([
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19}),
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:19})
+]).addTo(map);
+const osm  = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19});
+const topo = L.tileLayer('https://tile.opentopomap.org/{z}/{x}/{y}.png', {maxZoom:17});
+L.control.layers({"Satellite (Esri)":satGroup, "Streets (OSM)":osm, "Terrain (OpenTopoMap)":topo},
+  null, {position:'topleft'}).addTo(map);
+L.control.scale({imperial:false, position:'bottomright'}).addTo(map);
+
+/* rotation buttons */
+if(ROTATE_OK){
+  const rot = L.control({position:'topleft'});
+  rot.onAdd = function(){
+    const d = L.DomUtil.create('div','rot-ctl leaflet-bar');
+    d.innerHTML = `<a href="#" title="Rotate left"  data-r="-15">⟲</a>
+                   <a href="#" title="Rotate right" data-r="15">⟳</a>
+                   <a href="#" title="North up" data-r="reset"><b>N</b></a>
+                   <a href="#" title="Coast vertical (slide view)" data-r="coast">〜</a>`;
+    L.DomEvent.disableClickPropagation(d);
+    d.querySelectorAll('a').forEach(a=>a.addEventListener('click', e=>{
+      e.preventDefault();
+      const v = a.dataset.r;
+      if(v==='reset') map.setBearing(0);
+      else if(v==='coast') map.setBearing(BEARING);
+      else map.setBearing(map.getBearing() + Number(v));
+    }));
+    return d;
+  };
+  rot.addTo(map);
+}
+
+/* ---------- places (name-only labels) ---------- */
+const SITE = {lat:11.6725278, lng:108.2880556};
+const GLYPH = {
+  factory:'<svg viewBox="0 0 24 24"><rect x="4.2" y="3" width="3.2" height="8"/><path d="M3 21v-9.5l5.2 3.4v-3.4l5.2 3.4v-3.4L21 16v5z"/></svg>',
+  plane:'<svg viewBox="0 0 24 24"><path d="M21.5 15.6v-1.9l-8.2-4.9V4a1.3 1.3 0 0 0-2.6 0v4.8l-8.2 4.9v1.9l8.2-2.6v4.9l-2.2 1.6v1.6l3.5-1 3.5 1v-1.6l-2.2-1.6v-4.9z"/></svg>',
+  city:'<svg viewBox="0 0 24 24"><rect x="3" y="10" width="4.6" height="11"/><rect x="9.2" y="4" width="5.6" height="17"/><rect x="16.4" y="12.5" width="4.6" height="8.5"/></svg>',
+  anchor:'<svg viewBox="0 0 24 24"><circle cx="12" cy="5.2" r="2.1" fill="none" stroke="#fff" stroke-width="2"/><path d="M12 7.5V20.5M4.8 13c0 4.6 3.6 7.8 7.2 7.8s7.2-3.2 7.2-7.8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M8.8 10.8h6.4" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>',
+  mountain:'<svg viewBox="0 0 24 24"><path d="M3 20L9.5 6.5l4 7.5 2-3.5L21 20z"/><circle cx="17.5" cy="6.5" r="2"/></svg>',
+};
+const DEST = [
+  {key:'airport', ll:{lat:11.7487045,lng:108.3682937}, color:'#0e6ba8', g:'plane', s:36,
+   lbl:"Liên Khương Int'l Airport · ≈10 km", km:'≈10 km', pill:false, dir:'right', off:[16,-18]},
+  {key:'dalat', ll:{lat:11.9404,lng:108.4383}, color:'#5d7d2b', g:'mountain', s:36,
+   lbl:'Đà Lạt · ≈45 km', km:'≈45 km', pill:false, bend:0.22, dir:'top', off:[0,-40]},
+  {key:'hcmc', ll:{lat:10.746903,lng:106.676292}, color:'#e8862e', g:'city', s:38,
+   lbl:'TP. Hồ Chí Minh · ≈260 km', km:'≈260 km', pill:false, dir:'left', off:[-16,-18]},
+  {key:'caimep', ll:{lat:10.5074398,lng:107.0158381}, color:'#5b93b0', g:'anchor', s:34,
+   lbl:'Cái Mép–Thị Vải Port · ≈300 km', km:'≈300 km', pill:false, dir:'bottom', off:[0,12]},
+  {key:'sonmy', ll:{lat:10.65375,lng:107.7769444}, color:'#8e44ad', g:'anchor', s:34,
+   lbl:'Sơn Mỹ Port (planned) · ≈150 km', km:'≈150 km', pill:false, dir:'right', off:[16,-16]},
+];
+
+function addMarker(ll, color, g, s, lbl, dir, off, site){
+  const icon = L.divIcon({className:'', iconSize:[s,s+10], iconAnchor:[s/2,s+9],
+    html:`<div class="mk" style="--mc:${color}; width:${s}px; height:${s}px;">${GLYPH[g]}</div>`});
+  const m = L.marker(ll, {icon, zIndexOffset:site?1000:500}).addTo(map);
+  m.bindTooltip(lbl, {permanent:true, direction:dir, offset:off, className:'place-label'+(site?' site-label':'')});
+  return m;
+}
+addMarker(SITE, '#c0392b', 'factory', 50, 'KCN PHÚ BÌNH', 'bottom', [0,14], true);
+L.circle(SITE, {radius:885, color:'#c0392b', weight:2, dashArray:'6 5', fillColor:'#c0392b', fillOpacity:.15}).addTo(map);
+DEST.forEach(d => addMarker(d.ll, d.color, d.g, d.s, d.lbl, d.dir, d.off, false));
+
+/* ---------- interchanges: drawn ON the connector lines (straight mode)
+     and at their true road positions (roads mode) ---------- */
+function icNode(ll, txt, lbl, tip, group, dir='bottom', off=[0,12]){
+  const m = L.marker(ll, {zIndexOffset:300, icon:L.divIcon({className:'', iconSize:null, iconAnchor:[11,11],
+    html:`<div class="ic-dot"><b>${txt}</b></div>`})}).addTo(group);
+  m.bindTooltip(lbl, {permanent:true, direction:dir, offset:off, className:'mini-label'});
+  m.bindPopup(`<b>${lbl}</b><br>${tip}`);
+}
+
+/* ---------- helpers ---------- */
+function kmPill(ll, color, text, group){
+  L.marker(ll, {interactive:false, icon:L.divIcon({className:'', iconSize:null, iconAnchor:[36,14],
+    html:`<div class="km-pill" style="border-color:${color}">${text}</div>`})}).addTo(group);
+}
+function casedLine(latlngs, color, opts={}, group){
+  L.polyline(latlngs, {color:'#fff', weight:(opts.w||5)+4.5, opacity:.85, interactive:false}).addTo(group);
+  return L.polyline(latlngs, {color, weight:opts.w||5, opacity:.95, dashArray:opts.dash||null, interactive:false}).addTo(group);
+}
+const XLINK='http://www.w3.org/1999/xlink', SVGNS='http://www.w3.org/2000/svg'; let rlId=0;
+function labelAlongLine(line, text, color, startOffset){
+  const path = line.getElement && line.getElement(); if(!path) return;
+  if(!path.id) path.id = 'rp'+(++rlId);
+  const t=document.createElementNS(SVGNS,'text'); t.setAttribute('class','svg-road-label'); t.setAttribute('dy',-7); t.style.fill=color;
+  const tp=document.createElementNS(SVGNS,'textPath');
+  tp.setAttribute('href','#'+path.id); tp.setAttributeNS(XLINK,'xlink:href','#'+path.id);
+  tp.setAttribute('startOffset',startOffset); tp.textContent=text;
+  t.appendChild(tp); path.ownerSVGElement.appendChild(t);
+}
+
+/* ---------- MODE 1: straight connectors + distances ---------- */
+// gentle quadratic bend (k = perpendicular offset ratio) — used to steer a connector around nearby markers
+function bentLine(a, b, k){
+  const mx=(a.lat+b.lat)/2, my=(a.lng+b.lng)/2, dx=b.lat-a.lat, dy=b.lng-a.lng;
+  const cx=mx - dy*k, cy=my + dx*k, pts=[];
+  for(let i=0;i<=24;i++){
+    const t=i/24, u=1-t;
+    pts.push([u*u*a.lat + 2*u*t*cx + t*t*b.lat, u*u*a.lng + 2*u*t*cy + t*t*b.lng]);
+  }
+  return pts;
+}
+const straightLayer = L.layerGroup();
+DEST.forEach(d=>{
+  const path = d.bend ? bentLine(SITE, d.ll, d.bend) : [SITE, d.ll];
+  casedLine(path, d.color, {w:3.5, dash:'8 8'}, straightLayer);
+  if(d.pill === false) return; // distance already shown in the place label
+  const t = d.pillAt ?? .5;
+  kmPill([SITE.lat+(d.ll.lat-SITE.lat)*t, SITE.lng+(d.ll.lng-SITE.lng)*t], d.color, d.km, straightLayer);
+});
+
+/* junctions along the routes FROM the park — placed ON each connector line (schematic) */
+const lerp = (a,b,t)=>({lat:a.lat+(b.lat-a.lat)*t, lng:a.lng+(b.lng-a.lng)*t});
+const D = Object.fromEntries(DEST.map(d=>[d.key,d]));
+icNode(lerp(SITE,D.airport.ll,.32), '20', 'QL 20 · ≈3 km',
+  'Nearest QL 20 access on the way to the airport / Đà Lạt', straightLayer, 'left', [-12,0]);
+const dalatPath = bentLine(SITE, D.dalat.ll, D.dalat.bend);
+icNode({lat:dalatPath[9][0], lng:dalatPath[9][1]}, 'IC', 'Liên Khương IC',
+  'Dầu Giây–Liên Khương Expwy ↔ QL 20 ↔ Liên Khương–Prenn Expwy (to Đà Lạt)', straightLayer, 'right', [12,0]);
+icNode(lerp(SITE,D.hcmc.ll,.72), 'IC', 'Dầu Giây IC',
+  'North–South Expwy (CT.01) ↔ Dầu Giây–Liên Khương Expwy ↔ QL 1 / QL 20', straightLayer, 'bottom', [0,12]);
+icNode(lerp(SITE,D.sonmy.ll,.85), 'IC', 'Hàm Tân IC',
+  'North–South Expwy (CT.01) ↔ QL 55 → Sơn Mỹ port', straightLayer, 'left', [-12,0]);
+icNode(lerp(SITE,D.caimep.ll,.88), 'IC', 'Long Thành IC',
+  'HCMC–Long Thành–Dầu Giây Expwy ↔ Biên Hòa–Vũng Tàu Expwy → Cái Mép', straightLayer, 'right', [12,0]);
+
+/* ---------- MODE 2: real roads (OSRM geometry, as before) ---------- */
+const roadLayer = L.layerGroup();
+let roadsBuilt = false, roadLabelQueue = [];
+async function osrm(pts){
+  const j = await (await fetch(`https://router.project-osrm.org/route/v1/driving/${pts}?overview=full&geometries=geojson`)).json();
+  if(j.code!=='Ok') throw 0;
+  return j.routes[0].geometry.coordinates.map(c=>[c[1],c[0]]);
+}
+const S = `${SITE.lng},${SITE.lat}`;
+const FALLBACK = {
+  nsx:[[10.786,106.977],[10.9447,107.156],[10.87,108.06],[11.28,108.71],[11.90,109.05]],
+  hcmc:[[SITE.lat,SITE.lng],[11.706,108.349],[11.55,107.81],[10.9447,107.156],[10.746903,106.676292]],
+  airport:[[SITE.lat,SITE.lng],[11.706,108.349],[11.7487,108.3683]],
+  dalat:[[SITE.lat,SITE.lng],[11.706,108.349],[11.7542,108.3833],[11.9404,108.4383]],
+  sonmy:[[SITE.lat,SITE.lng],[11.55,107.81],[10.75,107.63],[10.65375,107.7769]],
+  caimep:[[10.786,106.977],[10.5074,107.0158]],
+};
+const EXPWY = [[10.9447,107.156],[11.272,107.441],[11.548,107.808],[11.577,108.077],[11.679,108.293],[11.7542,108.3833]];
+
+async function buildRoads(){
+  if(roadsBuilt) return; roadsBuilt = true;
+  const exp = casedLine(EXPWY, '#1a7f6b', {dash:'13 10'}, roadLayer);
+  const draw = async (key, pts, color, opts) => {
+    let ll = FALLBACK[key];
+    try{ ll = await osrm(pts); }catch(e){}
+    return casedLine(ll, color, opts, roadLayer);
+  };
+  const nsx  = await draw('nsx',  `106.9770,10.7860;107.1560,10.9447;108.0600,10.8700;109.0500,11.9000`, '#4527a0');
+  const hcmc = await draw('hcmc', `${S};106.676292,10.746903`, '#e8862e');
+  await draw('airport', `${S};108.3682937,11.7487045`, '#0e6ba8', {w:4});
+  await draw('dalat',   `${S};108.4383,11.9404`, '#5d7d2b', {w:4});
+  await draw('sonmy',   `${S};107.7769444,10.65375`, '#8e44ad', {w:4, dash:'3 8'});
+  await draw('caimep',  `106.9770,10.7860;107.0158381,10.5074398`, '#5b93b0', {w:4, dash:'3 8'});
+  roadLabelQueue = [
+    [nsx,  'NORTH–SOUTH EXPRESSWAY (CT.01)', '#4527a0', '55%'],
+    [exp,  'DẦU GIÂY – LIÊN KHƯƠNG EXPWY', '#1a7f6b', '35%'],
+    [hcmc, 'QL 20', '#e8862e', '30%'],
+    [hcmc, 'QL 20', '#e8862e', '72%'],
+  ];
+  // the same junctions at their TRUE positions on the real roads
+  icNode({lat:11.6950,lng:108.3150}, '20', 'QL 20 · ≈3 km',
+    'Nearest QL 20 access from the park (indicative)', roadLayer, 'left', [-12,0]);
+  icNode({lat:11.7542348,lng:108.3832682}, 'IC', 'Liên Khương IC',
+    'Dầu Giây–Liên Khương Expwy ↔ QL 20 ↔ Liên Khương–Prenn Expwy', roadLayer, 'right', [12,0]);
+  icNode({lat:10.9447,lng:107.1560}, 'IC', 'Dầu Giây IC',
+    'North–South Expwy (CT.01) ↔ Dầu Giây–Liên Khương Expwy ↔ QL 1 / QL 20', roadLayer, 'bottom', [0,12]);
+  icNode({lat:10.7500,lng:107.6300}, 'IC', 'Hàm Tân IC',
+    'North–South Expwy (CT.01) ↔ QL 55 → Sơn Mỹ port (indicative)', roadLayer, 'left', [-12,0]);
+  icNode({lat:10.7860,lng:106.9770}, 'IC', 'Long Thành IC',
+    'HCMC–Long Thành–Dầu Giây Expwy ↔ Biên Hòa–Vũng Tàu Expwy → Cái Mép', roadLayer, 'right', [12,0]);
+  attachRoadLabels();
+}
+let labelsAttached = false;
+function attachRoadLabels(){
+  if(labelsAttached || !map.hasLayer(roadLayer) || !roadLabelQueue.length) return;
+  setTimeout(()=>{ roadLabelQueue.forEach(a=>labelAlongLine(...a)); labelsAttached = true; }, 250);
+}
+
+/* ---------- mode toggle button ---------- */
+let mode = 'straight';
+straightLayer.addTo(map);
+buildRoads(); // prefetch in background so switching is instant
+/* collapsible title card */
+const stCard = document.getElementById('slideTitle');
+document.getElementById('stToggle').addEventListener('click', ()=>{
+  stCard.classList.toggle('collapsed');
+  document.getElementById('stToggle').textContent = stCard.classList.contains('collapsed') ? '+' : '−';
+});
+
+const btn = document.getElementById('modeBtn');
+btn.addEventListener('click', ()=>{
+  if(mode==='straight'){
+    map.removeLayer(straightLayer); roadLayer.addTo(map); attachRoadLabels();
+    mode='roads'; btn.textContent = '📏 View: Real roads';
+  }else{
+    map.removeLayer(roadLayer); straightLayer.addTo(map);
+    mode='straight'; btn.textContent = '🛣 View: Straight connectors';
+  }
+});
+</script>
+</body>
+</html>
